@@ -1,101 +1,121 @@
 # X5 → Quest Encoder
 
-GUI per macOS che trasforma un master **ProRes 360° equirettangolare** in un **MP4
-HEVC pronto per Meta Quest 3 / 3S**, con i metadati spaziali già iniettati.
+🇮🇹 [Leggi in italiano](README.it.md)
 
-Pensata per il materiale Insta360 **X5**, **X6** e **Pro 2**, già stitchato ed
-esportato da Premiere. Un solo file Python, nessuna dipendenza pip.
+A desktop GUI (macOS and Windows) that turns a stitched **360° equirectangular
+ProRes master** into an **MP4 ready for Meta Quest 3 / 3S**, with spherical
+metadata already injected.
 
-> 🇬🇧 *Tkinter GUI for macOS / Apple Silicon that encodes stitched 360°
-> equirectangular ProRes masters to HEVC MP4 for Meta Quest 3/3S (FFmpeg) and
-> injects spherical metadata (ExifTool). UI and docs are in Italian.*
+Built for footage from Insta360 **X5**, **X6** and **Pro 2**, stitched and
+exported from Premiere. One Python file, no pip dependencies: it drives
+FFmpeg and ExifTool and shows you every command it runs.
 
-## Installazione
+> The app UI and the in-depth workflow guide are in Italian. This README
+> covers everything you need to install and use it.
+
+## Why
+
+Getting 8K 360° video to look right in a Quest headset means juggling encoder
+limits, bitrate caps, keyframe intervals, colour space flags and spherical
+metadata — and a wrong setting only shows up once you put the headset on.
+This tool bakes in settings that were measured (VMAF on real 8K ProRes
+masters) and then checked in a Quest 3, so you get a good file on the first
+try.
+
+## Install
+
+**macOS**
 
 ```bash
 brew install ffmpeg exiftool
-```
-
-```bash
 python3 x5_quest_encoder.py
 ```
 
-Serve Python 3 con Tkinter (incluso nel Python di python.org e in quello di
-Homebrew con `brew install python-tk`).
+You need Python 3 with Tkinter (included in the python.org installer; with
+Homebrew Python run `brew install python-tk`). Or double-click
+`Avvia X5 Encoder.command`.
 
-## Cosa fa
+**Windows**
 
-- **Batch** di file ProRes/MOV → `<nome>_quest.mp4`, anche su un disco diverso.
-- **Quattro encoder**: **AV1** (libsvtav1, predefinito — qualità di un HEVC a
-  200 Mbps usandone 127, decodifica hardware sulla Quest 3), HEVC hardware
-  VideoToolbox (il più veloce, da usare se il player non gestisce AV1), HEVC
-  software libx265 con parametri tarati per fascia di risoluzione, H.264 per
-  compatibilità (VideoToolbox fino a 4096 px, libx264 oltre).
-- **Ridimensionamento** lanczos con i preset nativi (8K, 6K 6016×3008, 5.7K) —
-  solo verso il basso, l'upscale viene bloccato. Supporta anche lo stereo
-  top-bottom (1:1, es. Pro 2 3D) e side-by-side.
-- **Rilevamento colore** dalla sorgente (SDR BT.709 / HDR10 PQ / HLG).
-- **Metadati 360** (mono, top-bottom, side-by-side) con `LargeFileSupport` per i
-  file oltre i 4 GB, più "solo metadati" e "verifica" su MP4 esistenti.
-- **Controllo dello spazio disco** prima di ogni file e pulizia degli output
-  troncati.
-- **Analisi e consigli**: appena aggiungi un file la GUI legge formato, fps e
-  colore, stima il tempo di codifica (con le alternative: AV1 preset 10, HEVC
-  hardware) e segnala i settaggi incoerenti — colore HDR/SDR, mono/stereo, CRF
-  verificato per l'8K50/60, metadati spenti, disco troppo pieno — con un
-  pulsante "Applica i consigli". Durante la codifica mostra il tempo
-  rimanente, anche per i file successivi del batch. La velocità reale di ogni
-  encode riuscito viene salvata in `~/.x5_quest_encoder_speeds.json` e rende
-  più precise le stime successive.
-- **Mostra comando**: tutti i comandi ffmpeg/exiftool sono visibili e
-  copia-incollabili, per usarli anche senza GUI.
+Install FFmpeg with winget (`winget install Gyan.FFmpeg`), ExifTool with the
+Windows installer from exiftool.org, and Python 3 from python.org. Then
+double-click `Avvia X5 Encoder.bat`, which adds the winget and ExifTool
+folders to the PATH.
 
-## La guida
+## Features
 
-[docs/Workflow_360_Quest3.md](docs/Workflow_360_Quest3.md) è il riferimento
-completo della catena: stitching → Premiere → ProRes → FFmpeg → metadati →
-visore. Spiega il perché di ogni scelta (bit per pixel, 6K60 vs 8K30, limiti della
-Quest, spazio colore, Dolby Vision della X6) e contiene i comandi da usare a mano.
+- **Batch** encode ProRes/MOV files to `<name>_quest.mp4`, optionally to
+  another drive.
+- **Encoders**
+  - **AV1** (libsvtav1, default): HEVC-at-200-Mbps quality at about 127 Mbps,
+    hardware-decoded by the Quest 3.
+  - **Hardware HEVC**: VideoToolbox on Mac, NVENC on Windows with an NVIDIA
+    GPU. The fastest; use it if your player can't handle AV1.
+  - **Hardware AV1**: NVENC, Windows/Linux only.
+  - **Software HEVC** (libx265) with parameters tuned per resolution tier.
+  - **H.264** for compatibility.
+- **Scaling** with lanczos to native presets (8K, 6K 6016×3008, 5.7K).
+  Downscale only: upscaling is blocked. Mono, stereo top-bottom (e.g. Pro 2
+  3D, 1:1) and side-by-side.
+- **Colour detection** from the source: SDR BT.709, HDR10 PQ, HLG.
+- **360 metadata** (mono, top-bottom, side-by-side) via ExifTool with
+  `LargeFileSupport` for files over 4 GB, plus "metadata only" and "verify"
+  modes for existing MP4s.
+- **Source analysis and advice**: when you add a file the GUI reads format,
+  fps and colour, estimates encoding time (and the alternatives), and flags
+  inconsistent settings — HDR/SDR, mono/stereo, CRF for 8K50/60, metadata
+  off, disk too full — with an "apply suggestions" button. During a batch it
+  shows the remaining time, and it learns your machine's real speed from
+  each finished encode (`~/.x5_quest_encoder_speeds.json`).
+- **Disk space check** before each file, and cleanup of truncated outputs.
+- **Show command**: every ffmpeg/exiftool command is visible and
+  copy-pasteable, so you can use them without the GUI.
 
-In breve:
+## Recommended workflow (short version)
 
-1. Stitch con i tool Insta360 (plugin/Studio, Stitcher per la Pro 2) — mai dare
-   il materiale grezzo a FFmpeg.
-2. Premiere → **ProRes 422** alla risoluzione nativa.
-3. **Risoluzione e framerate nativi**, mai upscale. Non scendere a 30 fps: nel
-   visore, in movimento, è inguardabile.
-4. Verifica il colore della sorgente.
-5. AV1 a CRF 29 (8K50) o 28 (8K60), oppure HEVC `-tag:v hvc1`; metadati con
-   `exiftool -api LargeFileSupport=1`.
-6. Prova nel visore (DeoVR / Pigasus), con la testa in movimento.
+1. Stitch with Insta360's tools (Studio / plugin, Stitcher for the Pro 2).
+   Never feed raw footage to FFmpeg.
+2. Export **ProRes 422** from Premiere at native resolution.
+3. Keep **native resolution and frame rate**, never upscale. Don't drop to
+   30 fps: in the headset, with motion, it looks bad.
+4. Check the source colour space.
+5. AV1 at CRF 29 (8K50) or 28 (8K60), or HEVC with `-tag:v hvc1`; metadata
+   with `exiftool -api LargeFileSupport=1`.
+6. Test in the headset (DeoVR / Pigasus) while moving your head.
 
-## Storia
+The full reference — why each choice, bits per pixel, 6K60 vs 8K30, Quest
+limits, colour space, X6 Dolby Vision, manual commands — is in
+[docs/Workflow_360_Quest3.md](docs/Workflow_360_Quest3.md) (Italian).
 
-Le versioni precedenti dello script (v1 → v7) e dei documenti di workflow sono
-nella storia git:
+## Tested with
 
-```bash
-git log --oneline -- x5_quest_encoder.py
-```
+Mac M4 with FFmpeg 8.1, x265 4.2, SVT-AV1 4.1 and ExifTool 12.85, with VMAF
+comparisons on real 8K ProRes masters; camera specs from Insta360's pages.
+Choices were then verified on a Meta Quest 3 with 60 s clips: that is how AV1
+became the default, 30 fps was ruled out and the useful bitrate settled at
+about 130 Mbps. The Windows build was tested with NVENC on an NVIDIA RTX GPU.
 
-## Verifiche
+## Tools
 
-Comandi e limiti tecnici della guida sono stati provati su Mac M4 con FFmpeg 8.1,
-x265 4.2, SVT-AV1 4.1 ed exiftool 12.85, con confronti VMAF su master ProRes 8K
-reali; le specifiche delle camere vengono dalle pagine Insta360. Le scelte sono
-poi state verificate su Meta Quest 3 con clip da 60 s: è così che AV1 è stato
-promosso, il 30 fps bocciato e il bitrate utile fermato a ~130 Mbps
-(sezione 14 della guida, che riporta anche dove la nitidezza si perde davvero).
+- `tools/bench_quality.sh`: encoder/CRF quality benchmark (VMAF).
+- `tools/test_visore.sh`: cuts a short segment into several variants and, if
+  `adb` sees a headset, copies them to it for side-by-side testing.
 
-## Licenza
+## Limitations
+
+- Hardware encoding needs VideoToolbox (macOS) or an NVIDIA GPU (Windows).
+  Without them, the software encoders still work.
+- No HDR → SDR tone mapping: do it in Premiere.
+- No ambisonic audio metadata (SA3D): use
+  [google/spatial-media](https://github.com/google/spatial-media).
+- Quest decoding thresholds come from third-party tests: Meta doesn't publish
+  official decoder specs.
+
+## Contributing
+
+Issues and pull requests are welcome, in English or Italian — especially test
+results with other cameras, players or headsets.
+
+## License
 
 [MIT](LICENSE).
-
-## Limiti
-
-- Solo macOS (usa VideoToolbox per l'encoding hardware).
-- Nessun tone-mapping HDR→SDR: va fatto in Premiere.
-- Nessun metadato di audio ambisonico (SA3D): usare
-  [google/spatial-media](https://github.com/google/spatial-media).
-- Le soglie sulla Quest vengono da test di terze parti: Meta non pubblica
-  specifiche ufficiali di decodifica.
