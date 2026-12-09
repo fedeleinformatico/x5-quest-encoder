@@ -10,6 +10,8 @@ Built for footage from Insta360 **X5**, **X6** and **Pro 2**, stitched and
 exported from Premiere. One Python file, no pip dependencies: it drives
 FFmpeg and ExifTool and shows you every command it runs.
 
+![X5 → Quest Encoder window](docs/img/gui.png)
+
 > The app UI and the in-depth workflow guide are in Italian. This README
 > covers everything you need to install and use it.
 

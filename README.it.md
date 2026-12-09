@@ -8,6 +8,8 @@ HEVC pronto per Meta Quest 3 / 3S**, con i metadati spaziali già iniettati.
 Pensata per il materiale Insta360 **X5**, **X6** e **Pro 2**, già stitchato ed
 esportato da Premiere. Un solo file Python, nessuna dipendenza pip.
 
+![Finestra di X5 → Quest Encoder](docs/img/gui.png)
+
 ## Installazione
 
 **macOS**
